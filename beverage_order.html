@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>교육과정 위원회 음료 주문</title>
+  <style>
+    :root {
+      --primary:#5C3D2E; --secondary:#B85C38; --accent:#E8C49A;
+      --bg:#FBF7F4; --card:#FFF; --text:#2C1A0E;
+      --muted:#8B6E5A; --ice:#3B82F6; --hot:#EF4444; --border:#E8E0D8;
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Malgun Gothic',-apple-system,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+    .header{background:linear-gradient(135deg,#3D2314,#5C3D2E 60%,#7A5040);color:#fff;padding:24px 20px 20px;text-align:center}
+    .header .logo{font-size:.75rem;letter-spacing:.3em;opacity:.55;margin-bottom:5px;text-transform:uppercase}
+    .header h1{font-size:1.45rem;font-weight:700;margin-bottom:8px}
+    .chip{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.15);border-radius:20px;padding:5px 14px;font-size:.82rem}
+    .chip .dot{width:7px;height:7px;border-radius:50%;background:#4ADE80;animation:blink 1.5s infinite}
+    @keyframes blink{0%,100%{opacity:1}50%{opacity:.4}}
+    .wrap{max-width:680px;margin:0 auto;padding:18px 16px 50px}
+    .card{background:var(--card);border-radius:14px;padding:20px;margin-bottom:14px;box-shadow:0 2px 10px rgba(0,0,0,.07);border:1px solid var(--border)}
+    .card-title{font-size:.7rem;font-weight:700;color:var(--muted);letter-spacing:.12em;text-transform:uppercase;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+    .card-title::after{content:'';flex:1;height:1px;background:var(--border)}
+    /* 대기 */
+    .waiting-box{text-align:center;padding:40px 20px}
+    .waiting-box .icon{font-size:2.8rem;margin-bottom:14px}
+    .waiting-box h2{font-size:1.1rem;margin-bottom:6px}
+    .waiting-box p{font-size:.88rem;color:var(--muted)}
+    /* 주문 폼 */
+    .name-input{width:100%;padding:13px 16px;border:2px solid var(--border);border-radius:10px;font-size:1rem;font-family:inherit;outline:none;transition:border-color .2s}
+    .name-input:focus{border-color:var(--primary)}
+    .temp-row{display:flex;gap:10px}
+    .temp-btn{flex:1;padding:13px;border:2px solid var(--border);border-radius:10px;background:#fff;cursor:pointer;font-family:inherit;font-size:1rem;font-weight:700;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:7px}
+    .temp-btn.ice{color:var(--ice)} .temp-btn.ice.on{background:#EFF6FF;border-color:var(--ice)}
+    .temp-btn.hot{color:var(--hot)} .temp-btn.hot.on{background:#FEF2F2;border-color:var(--hot)}
+    .cat-hd{font-size:.75rem;font-weight:800;color:var(--secondary);letter-spacing:.12em;text-transform:uppercase;margin:18px 0 9px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+    .cat-hd:first-child{margin-top:0}
+    .mgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+    @media(min-width:480px){.mgrid{grid-template-columns:repeat(3,1fr)}}
+    .mitem{padding:11px 12px;border:2px solid var(--border);border-radius:10px;cursor:pointer;transition:all .15s;background:#fff;display:flex;flex-direction:column;gap:3px;user-select:none}
+    .mitem:hover{border-color:var(--accent);background:#FFFAF6}
+    .mitem.sel{background:var(--primary);border-color:var(--primary);color:#fff}
+    .mitem .dn{font-size:.9rem;font-weight:600}
+    .mitem .dp{font-size:.75rem;color:var(--muted)}
+    .mitem.sel .dp{color:#D4A880}
+    .ibadge{display:inline-block;font-size:.62rem;background:#DBEAFE;color:var(--ice);border-radius:4px;padding:2px 5px;font-weight:600}
+    .mitem.sel .ibadge{background:rgba(255,255,255,.18);color:#93C5FD}
+    .submit-btn{width:100%;padding:16px;background:var(--primary);color:#fff;border:none;border-radius:12px;font-size:1.05rem;font-weight:700;cursor:pointer;font-family:inherit;transition:background .2s;margin-top:4px}
+    .submit-btn:hover{background:#4A2E22}
+    .submit-btn:disabled{background:#aaa;cursor:not-allowed}
+    /* 완료 */
+    .done-inner{text-align:center;padding:28px 10px}
+    .done-inner .icon{font-size:3rem;margin-bottom:12px}
+    .done-inner h2{font-size:1.3rem;margin-bottom:6px}
+    .done-inner>p{color:var(--muted);font-size:.88rem;margin-bottom:20px}
+    .sbox{background:var(--bg);border-radius:10px;padding:16px 18px;margin-bottom:20px}
+    .srow{display:flex;justify-content:space-between;padding:6px 0;font-size:.92rem;border-bottom:1px solid var(--border)}
+    .srow:last-child{border-bottom:none}
+    .srow span{color:var(--muted)}
+    .again-btn{padding:12px 30px;background:#fff;border:2px solid var(--primary);color:var(--primary);border-radius:9px;font-family:inherit;font-size:.95rem;font-weight:700;cursor:pointer}
+    .again-btn:hover{background:var(--bg)}
+    /* 관리자 */
+    .adm-toggle-row{text-align:center;padding:16px 0 6px}
+    .adm-toggle-btn{background:none;border:1px solid var(--border);color:var(--muted);font-size:.82rem;cursor:pointer;font-family:inherit;padding:8px 18px;border-radius:20px;transition:all .2s}
+    .adm-toggle-btn:hover{background:#fff;color:var(--text)}
+    #adm-panel{display:none}
+    #adm-panel.open{display:block}
+    .adm-title{font-size:1rem;font-weight:700;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+    .brow{display:flex;gap:7px;flex-wrap:wrap}
+    .bs{padding:7px 14px;border-radius:7px;font-size:.78rem;font-weight:600;cursor:pointer;font-family:inherit;border:1px solid var(--border);background:#fff;color:var(--text);transition:all .15s;white-space:nowrap}
+    .bs:hover{background:var(--bg)}
+    .bs.p{background:var(--primary);color:#fff;border-color:var(--primary)} .bs.p:hover{background:#4A2E22}
+    .bs.r{background:#FEF2F2;color:#DC2626;border-color:#FECACA} .bs.r:hover{background:#FEE2E2}
+    .bs.o{background:#FFF7ED;color:#C2410C;border-color:#FED7AA} .bs.o:hover{background:#FFEDD5}
+    .status-row{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:9px;margin-bottom:14px;font-size:.88rem}
+    .status-row.on{background:#F0FDF4;border:1px solid #BBF7D0;color:#15803D}
+    .status-row.off{background:#FEF9EC;border:1px solid #FDE68A;color:#92400E}
+    .sdot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+    .sdot.g{background:#22C55E} .sdot.y{background:#F59E0B}
+    .total-badge{display:inline-block;background:var(--bg);padding:5px 12px;border-radius:20px;font-size:.82rem;color:var(--muted);margin-bottom:14px}
+    .sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-bottom:18px}
+    .sc{background:var(--bg);border-radius:9px;padding:11px 13px;border:1px solid var(--border)}
+    .sc .sn{font-size:.82rem;font-weight:600;margin-bottom:3px}
+    .sc .sv{font-size:1.15rem;font-weight:800;color:var(--secondary)}
+    .sc .sd{font-size:.7rem;color:var(--muted);margin-top:1px}
+    .tw{overflow-x:auto}
+    table{width:100%;border-collapse:collapse;font-size:.84rem}
+    th{text-align:left;padding:9px 12px;border-bottom:2px solid var(--border);font-size:.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;white-space:nowrap}
+    td{padding:10px 12px;border-bottom:1px solid #F5EDE6}
+    tr:last-child td{border-bottom:none}
+    .badge{display:inline-flex;align-items:center;gap:3px;padding:3px 9px;border-radius:20px;font-size:.72rem;font-weight:700}
+    .bi{background:#DBEAFE;color:#2563EB} .bh{background:#FEE2E2;color:#DC2626}
+    .no-orders{text-align:center;padding:32px 20px;color:var(--muted);font-size:.9rem}
+    /* 시작 폼 */
+    .start-form{background:var(--bg);border-radius:10px;padding:16px;margin-top:12px;border:1px solid var(--border)}
+    .start-form label{display:block;font-size:.78rem;font-weight:700;color:var(--muted);margin-bottom:7px;text-transform:uppercase;letter-spacing:.08em}
+    .start-form input{width:100%;padding:11px 14px;border:2px solid var(--border);border-radius:8px;font-size:.95rem;font-family:inherit;outline:none;transition:border-color .2s;margin-bottom:10px;background:#fff}
+    .start-form input:focus{border-color:var(--primary)}
+    .fbrow{display:flex;gap:8px}
+    .fc{padding:10px 18px;background:#fff;border:1px solid var(--border);color:var(--muted);border-radius:8px;font-family:inherit;font-size:.88rem;cursor:pointer}
+    .fok{padding:10px 18px;background:var(--primary);border:none;color:#fff;border-radius:8px;font-family:inherit;font-size:.88rem;font-weight:700;cursor:pointer}
+    .fok:hover{background:#4A2E22}
+    /* 수동 추가 */
+    .manual-form{margin-top:14px;padding:14px;background:var(--bg);border-radius:10px;border:1px solid var(--border)}
+    .manual-form label{font-size:.72rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;display:block;margin-bottom:6px}
+    .manual-form input,.manual-form select{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:7px;font-family:inherit;font-size:.9rem;outline:none;margin-bottom:10px;background:#fff}
+    .mtr{display:flex;gap:8px;margin-bottom:10px}
+    .mtb{flex:1;padding:9px;border:1px solid var(--border);border-radius:7px;background:#fff;cursor:pointer;font-family:inherit;font-size:.82rem;font-weight:700;transition:all .15s}
+    .mtb.ice{color:var(--ice)} .mtb.ice.on{background:#EFF6FF;border-color:var(--ice)}
+    .mtb.hot{color:var(--hot)} .mtb.hot.on{background:#FEF2F2;border-color:var(--hot)}
+    /* 지난 회의 */
+    .pc{border:1px solid var(--border);border-radius:10px;margin-bottom:10px;overflow:hidden}
+    .ph{display:flex;align-items:center;justify-content:space-between;padding:13px 16px;cursor:pointer;background:#fff;transition:background .15s;gap:10px}
+    .ph:hover{background:var(--bg)}
+    .ph .mn{font-weight:600;font-size:.92rem}
+    .ph .mm{font-size:.76rem;color:var(--muted);margin-top:2px}
+    .ph .mr{display:flex;align-items:center;gap:8px;flex-shrink:0}
+    .cpill{background:var(--bg);border:1px solid var(--border);border-radius:20px;padding:3px 10px;font-size:.75rem;font-weight:700;color:var(--secondary)}
+    .cv{font-size:.8rem;color:var(--muted);transition:transform .2s}
+    .cv.open{transform:rotate(180deg)}
+    .pb{display:none;border-top:1px solid var(--border);padding:16px;background:#FDFAF8}
+    .pb.open{display:block}
+    @keyframes flash{0%,100%{background:var(--card)}50%{background:#ECFDF5}}
+    .flash{animation:flash .7s ease}
+    @media print{.header,#order-form-section,#success-screen,.adm-toggle-row,.brow,.fbrow{display:none!important}#adm-panel{display:block!important}.card{box-shadow:none}}
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">Heavy Coffee</div>
+  <h1>교육과정 위원회 음료 주문</h1>
+  <div id="hbadge" style="margin-top:8px"></div>
+</div>
+
+<div class="wrap">
+
+  <!-- 대기 -->
+  <div id="waiting-section" style="display:none">
+    <div class="card">
+      <div class="waiting-box">
+        <div class="icon">☕</div>
+        <h2>잠시만 기다려 주세요</h2>
+        <p>관리자가 회의를 시작하면 주문할 수 있습니다.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 주문 폼 -->
+  <div id="order-form-section" style="display:none">
+    <div class="card">
+      <div class="card-title">이름</div>
+      <input type="text" class="name-input" id="name-input" placeholder="성함을 입력해 주세요" maxlength="20">
+    </div>
+    <div class="card">
+      <div class="card-title">온도 선택</div>
+      <div class="temp-row">
+        <button class="temp-btn ice on" id="btn-ice" onclick="setTemp('ICE')">🧊 ICE</button>
+        <button class="temp-btn hot" id="btn-hot" onclick="setTemp('HOT')">🔥 HOT</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">메뉴 선택</div>
+      <div id="menu-container"></div>
+    </div>
+    <button class="submit-btn" id="submit-btn" onclick="submitOrder()">주문 제출하기</button>
+  </div>
+
+  <!-- 완료 -->
+  <div id="success-screen" style="display:none">
+    <div id="success-content"></div>
+  </div>
+
+  <!-- 관리자 토글 -->
+  <div class="adm-toggle-row">
+    <button class="adm-toggle-btn" onclick="toggleAdm()">📋 주문 현황 / 회의 관리 (관리자)</button>
+  </div>
+
+  <!-- 관리자 패널 -->
+  <div id="adm-panel">
+    <div class="card">
+      <div class="adm-title"><span>🗂️ 회의 관리</span></div>
+      <div id="meeting-status"></div>
+      <div id="start-form"></div>
+    </div>
+    <div id="cur-card" class="card" style="display:none">
+      <div class="adm-title">
+        <span>📋 현재 주문 현황
+          <span style="font-size:.7rem;background:#F0FDF4;color:#16A34A;border:1px solid #BBF7D0;border-radius:20px;padding:2px 8px;font-weight:600;margin-left:4px">● 실시간</span>
+        </span>
+        <div class="brow">
+          <button class="bs" onclick="copyOrders()">📄 복사</button>
+          <button class="bs" onclick="window.print()">🖨️ 인쇄</button>
+          <button class="bs r" onclick="clearOrders()">🗑️ 초기화</button>
+        </div>
+      </div>
+      <div id="cur-content"></div>
+      <div style="margin-top:16px;border-top:1px solid var(--border);padding-top:14px">
+        <button class="bs" id="manual-btn" onclick="toggleManual()">➕ 주문 직접 추가</button>
+        <div id="manual-area" style="display:none">
+          <div class="manual-form">
+            <label>이름</label>
+            <input type="text" id="m-name" placeholder="성함" maxlength="20">
+            <label>음료</label>
+            <select id="m-drink"></select>
+            <label>온도</label>
+            <div class="mtr">
+              <button class="mtb ice on" id="m-ice" onclick="setMTemp('ICE')">🧊 ICE</button>
+              <button class="mtb hot" id="m-hot" onclick="setMTemp('HOT')">🔥 HOT</button>
+            </div>
+            <div class="fbrow">
+              <button class="fc" onclick="toggleManual()">취소</button>
+              <button class="fok" onclick="addManual()">추가</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="past-card" class="card" style="display:none">
+      <div class="adm-title"><span>📁 지난 회의 내역</span></div>
+      <div id="past-list"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* ════════════════════════════════════════
+   Firebase Realtime Database URL 설정
+   ════════════════════════════════════════ */
+const DB = 'https://beverage-order-heavy-default-rtdb.firebaseio.com';
+/* ════════════════════════════════════════ */
+
+/* ── DB 헬퍼 (REST API + SSE) ── */
+const url  = path => `${DB}/${path}.json`;
+const dbGet  = async path => (await fetch(url(path))).json();
+const dbSet  = (path, val) => fetch(url(path), {method:'PUT',  headers:{'Content-Type':'application/json'}, body:JSON.stringify(val)});
+const dbPush = async (path, val) => { const r = await fetch(url(path), {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(val)}); return (await r.json()).name; };
+const dbDel  = path => fetch(url(path), {method:'DELETE'});
+
+function dbListen(path, cb) {
+  const es = new EventSource(url(path));
+  let cache;
+  es.addEventListener('put', e => {
+    const ev = JSON.parse(e.data);
+    if (ev.path === '/') {
+      cache = ev.data;
+    } else {
+      const key = ev.path.slice(1);
+      if (!cache || typeof cache !== 'object') cache = {};
+      if (ev.data === null) delete cache[key]; else cache[key] = ev.data;
+    }
+    cb(cache);
+  });
+  es.addEventListener('patch', e => {
+    const ev = JSON.parse(e.data);
+    cache = Object.assign(cache || {}, ev.data);
+    cb(cache);
+  });
+  return es;
+}
+
+/* ── 메뉴 ── */
+const MENU = {
+  'COFFEE · 커피': [
+    {name:'아메리카노',        price:3000},
+    {name:'오늘의 커피',       price:4500},
+    {name:'디카페인 핸드드립', price:4500},
+    {name:'카페라떼',         price:3500},
+    {name:'바닐라라떼',       price:3800},
+    {name:'돌체라떼',         price:3800},
+    {name:'카페모카',         price:4000},
+    {name:'아인슈패너',       price:4500},
+  ],
+  'NON COFFEE · 논커피': [
+    {name:'말차라떼',  price:3800},
+    {name:'호지티라떼',price:3800},
+    {name:'초코라떼', price:3500},
+    {name:'고구마라떼',price:3500},
+    {name:'쑥라떼',  price:3500},
+  ],
+  'ADE · 에이드': [
+    {name:'레몬에이드',  price:3500, iceOnly:true},
+    {name:'자몽에이드',  price:3500, iceOnly:true},
+    {name:'라임에이드',  price:3500, iceOnly:true},
+    {name:'오렌지에이드',price:3500, iceOnly:true},
+    {name:'체리콕',     price:3500, iceOnly:true},
+  ],
+  'TEA · 티': [
+    {name:'얼그레이',price:3000},
+    {name:'자스민',  price:3000},
+    {name:'캐모마일',price:3000},
+    {name:'페퍼민트',price:3000},
+    {name:'아이스티',price:3000, iceOnly:true},
+  ],
+};
+
+/* ── 상태 ── */
+let curMeetingId=null, curMeetingName=null;
+let selDrink=null, selTemp='ICE', mTemp='ICE';
+let admOpen=false, showStart=false, showManualForm=false;
+let ordersES=null;
+
+const esc       = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const priceStr  = p => p ? p.toLocaleString()+'원' : '변동';
+const todayName = () => { const n=new Date(); return `${n.getFullYear()}년 ${n.getMonth()+1}월 ${n.getDate()}일 회의`; };
+const fmt = ts => { const d=new Date(ts); return `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; };
+
+/* ── 초기화 ── */
+function init() {
+  buildMenu();
+  buildManualSelect();
+
+  // activeMeetingId 실시간 감지
+  dbListen('activeMeetingId', id => {
+    if (id === curMeetingId) return;
+
+    if (ordersES) { ordersES.close(); ordersES = null; }
+    curMeetingId = id;
+
+    if (id) {
+      dbGet(`meetings/${id}`).then(m => {
+        if (!m) return;
+        curMeetingName = m.name;
+        showOrderForm(m.name);
+        if (admOpen) { renderStatus(); attachOrders(id); renderPast(); }
+      });
+    } else {
+      curMeetingName = null;
+      showWaiting();
+      if (admOpen) { renderStatus(); document.getElementById('cur-card').style.display='none'; renderPast(); }
+    }
+  });
+}
+
+function showOrderForm(name) {
+  document.getElementById('hbadge').innerHTML = `<div class="chip"><div class="dot"></div>${esc(name)}</div>`;
+  if (document.getElementById('success-screen').style.display === 'block') return;
+  document.getElementById('waiting-section').style.display = 'none';
+  document.getElementById('order-form-section').style.display = 'block';
+}
+
+function showWaiting() {
+  document.getElementById('hbadge').innerHTML = '';
+  if (document.getElementById('success-screen').style.display === 'block') return;
+  document.getElementById('order-form-section').style.display = 'none';
+  document.getElementById('waiting-section').style.display = 'block';
+}
+
+function attachOrders(id) {
+  if (ordersES) ordersES.close();
+  ordersES = dbListen(`meetings/${id}/orders`, data => {
+    const orders = data ? Object.values(data).sort((a,b)=>a.createdAt-b.createdAt) : [];
+    renderOrders(orders);
+    document.getElementById('cur-card').classList.remove('flash');
+    void document.getElementById('cur-card').offsetWidth;
+    document.getElementById('cur-card').classList.add('flash');
+  });
+}
+
+/* ── 메뉴 빌드 ── */
+function buildMenu() {
+  const w = document.getElementById('menu-container');
+  Object.entries(MENU).forEach(([cat,items]) => {
+    const h=document.createElement('div'); h.className='cat-hd'; h.textContent=cat; w.appendChild(h);
+    const g=document.createElement('div'); g.className='mgrid';
+    items.forEach(item => {
+      const el=document.createElement('div'); el.className='mitem'; el.dataset.name=item.name;
+      el.onclick=()=>pickDrink(item);
+      el.innerHTML=`<span class="dn">${item.name}</span><span class="dp">${priceStr(item.price)}</span>${item.iceOnly?'<span class="ibadge">ICE ONLY</span>':''}`;
+      g.appendChild(el);
+    }); w.appendChild(g);
+  });
+}
+
+function buildManualSelect() {
+  const sel=document.getElementById('m-drink');
+  Object.entries(MENU).forEach(([cat,items])=>{
+    const og=document.createElement('optgroup'); og.label=cat;
+    items.forEach(item=>{
+      const o=document.createElement('option');
+      o.value=JSON.stringify({name:item.name,price:item.price,iceOnly:!!item.iceOnly});
+      o.textContent=item.name+(item.price?` (${item.price.toLocaleString()}원)`:' (변동)')+(item.iceOnly?' ❄️':'');
+      og.appendChild(o);
+    }); sel.appendChild(og);
+  });
+  sel.addEventListener('change',()=>{ const v=JSON.parse(sel.value); if(v.iceOnly){mTemp='ICE';updMTemp();} });
+}
+
+function pickDrink(item) {
+  selDrink=item;
+  if(item.iceOnly&&selTemp==='HOT'){selTemp='ICE';updTemp();}
+  document.querySelectorAll('.mitem').forEach(el=>el.classList.toggle('sel',el.dataset.name===item.name));
+}
+function setTemp(t){if(t==='HOT'&&selDrink?.iceOnly){alert(`"${selDrink.name}"은(는) ICE만 가능합니다.`);return;}selTemp=t;updTemp();}
+function updTemp(){document.getElementById('btn-ice').classList.toggle('on',selTemp==='ICE');document.getElementById('btn-hot').classList.toggle('on',selTemp==='HOT');}
+function setMTemp(t){mTemp=t;updMTemp();}
+function updMTemp(){document.getElementById('m-ice').classList.toggle('on',mTemp==='ICE');document.getElementById('m-hot').classList.toggle('on',mTemp==='HOT');}
+
+/* ── 주문 제출 ── */
+async function submitOrder() {
+  const name=document.getElementById('name-input').value.trim();
+  if(!name){alert('성함을 입력해 주세요.');document.getElementById('name-input').focus();return;}
+  if(!selDrink){alert('음료를 선택해 주세요.');return;}
+  if(!curMeetingId){alert('현재 진행 중인 회의가 없습니다.');return;}
+
+  const btn=document.getElementById('submit-btn');
+  btn.disabled=true; btn.textContent='제출 중...';
+
+  try {
+    await dbPush(`meetings/${curMeetingId}/orders`, {
+      name, drink:selDrink.name, price:selDrink.price, temp:selTemp,
+      time:new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'}),
+      createdAt:Date.now()
+    });
+
+    const p=priceStr(selDrink.price);
+    document.getElementById('success-content').innerHTML=`
+      <div class="card"><div class="done-inner">
+        <div class="icon">✅</div>
+        <h2>주문이 접수되었습니다!</h2>
+        <p>음료가 준비되면 안내해 드리겠습니다.</p>
+        <div class="sbox">
+          <div class="srow"><span>회의</span><strong>${esc(curMeetingName)}</strong></div>
+          <div class="srow"><span>이름</span><strong>${esc(name)}</strong></div>
+          <div class="srow"><span>음료</span><strong>${esc(selDrink.name)}</strong></div>
+          <div class="srow"><span>온도</span><strong>${selTemp==='ICE'?'🧊 ICE':'🔥 HOT'}</strong></div>
+          <div class="srow"><span>가격</span><strong>${p}</strong></div>
+        </div>
+        <button class="again-btn" onclick="resetForm()">다른 분 주문하기</button>
+      </div></div>`;
+    document.getElementById('order-form-section').style.display='none';
+    document.getElementById('success-screen').style.display='block';
+    window.scrollTo({top:0,behavior:'smooth'});
+  } catch(e) {
+    alert('주문 저장 실패. 네트워크를 확인해 주세요.');
+  } finally {
+    btn.disabled=false; btn.textContent='주문 제출하기';
+  }
+}
+
+function resetForm() {
+  selDrink=null; selTemp='ICE';
+  document.getElementById('name-input').value='';
+  document.querySelectorAll('.mitem').forEach(el=>el.classList.remove('sel'));
+  updTemp();
+  document.getElementById('success-screen').style.display='none';
+  curMeetingId ? showOrderForm(curMeetingName) : showWaiting();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+/* ── 관리자 패널 ── */
+function toggleAdm() {
+  admOpen=!admOpen;
+  document.getElementById('adm-panel').classList.toggle('open',admOpen);
+  if(admOpen){ renderStatus(); if(curMeetingId)attachOrders(curMeetingId); renderPast(); setTimeout(()=>document.getElementById('adm-panel').scrollIntoView({behavior:'smooth',block:'start'}),80); }
+  else{ if(ordersES){ordersES.close();ordersES=null;} }
+}
+
+function renderStatus() {
+  const el=document.getElementById('meeting-status');
+  if(curMeetingId){
+    el.innerHTML=`
+      <div class="status-row on"><div class="sdot g"></div>
+        <div><strong>${esc(curMeetingName)}</strong> 진행 중</div>
+      </div>
+      <div class="brow">
+        <button class="bs p" onclick="showStartF()">➕ 새 회의 시작</button>
+        <button class="bs o" onclick="endMeeting()">⏹ 이 회의 종료</button>
+      </div>`;
+    document.getElementById('cur-card').style.display='block';
+  } else {
+    el.innerHTML=`
+      <div class="status-row off"><div class="sdot y"></div>
+        <span>현재 진행 중인 회의가 없습니다.</span>
+      </div>
+      <div class="brow">
+        <button class="bs p" onclick="showStartF()">➕ 새 회의 시작</button>
+      </div>`;
+    document.getElementById('cur-card').style.display='none';
+  }
+  renderStartForm();
+}
+
+function showStartF(){showStart=true;renderStartForm();setTimeout(()=>{const i=document.getElementById('new-name');if(i){i.focus();i.select();}},60);}
+function cancelStart(){showStart=false;renderStartForm();}
+function renderStartForm(){
+  const el=document.getElementById('start-form');
+  if(!showStart){el.innerHTML='';return;}
+  el.innerHTML=`<div class="start-form"><label>회의 이름</label><input type="text" id="new-name" value="${esc(todayName())}" maxlength="40" onkeydown="if(event.key==='Enter')confirmStart()"><div class="fbrow"><button class="fc" onclick="cancelStart()">취소</button><button class="fok" onclick="confirmStart()">회의 시작</button></div></div>`;
+}
+
+async function confirmStart() {
+  const inp=document.getElementById('new-name');
+  const name=(inp?inp.value.trim():'')||todayName();
+  if(curMeetingId) await dbSet(`meetings/${curMeetingId}/closedAt`, Date.now());
+  const newRef=`meetings/${Date.now()}`;
+  await dbSet(newRef, {name, createdAt:Date.now(), closedAt:null});
+  const id = newRef.split('/')[1];
+  await dbSet('activeMeetingId', id);
+  showStart=false;
+  selDrink=null; selTemp='ICE';
+  document.getElementById('name-input').value='';
+  document.querySelectorAll('.mitem').forEach(el=>el.classList.remove('sel'));
+  updTemp();
+  document.getElementById('success-screen').style.display='none';
+}
+
+async function endMeeting() {
+  if(!curMeetingId||!confirm(`"${curMeetingName}" 회의를 종료할까요?`))return;
+  await dbSet(`meetings/${curMeetingId}/closedAt`, Date.now());
+  await dbSet('activeMeetingId', null);
+}
+
+/* 주문 현황 */
+function renderOrders(orders) {
+  const el=document.getElementById('cur-content');
+  if(!orders.length){el.innerHTML='<div class="no-orders">아직 접수된 주문이 없습니다.</div>';return;}
+  const stats={};
+  orders.forEach(o=>{const k=`${o.drink}||${o.temp}`;if(!stats[k])stats[k]={drink:o.drink,temp:o.temp,count:0};stats[k].count++;});
+  const sv=Object.values(stats).sort((a,b)=>b.count-a.count);
+  const rows=orders.map((o,i)=>`<tr><td>${i+1}</td><td><strong>${esc(o.name)}</strong></td><td>${esc(o.drink)}</td><td><span class="badge ${o.temp==='ICE'?'bi':'bh'}">${o.temp==='ICE'?'🧊':'🔥'} ${o.temp}</span></td><td>${priceStr(o.price)}</td><td>${o.time}</td></tr>`).join('');
+  el.innerHTML=`
+    <div class="total-badge">총 ${orders.length}명</div>
+    <div class="sgrid">${sv.map(s=>`<div class="sc"><div class="sn">${esc(s.drink)}</div><div class="sv">${s.count}잔</div><div class="sd">${s.temp==='ICE'?'🧊 ICE':'🔥 HOT'}</div></div>`).join('')}</div>
+    <div class="tw"><table><thead><tr><th>#</th><th>이름</th><th>음료</th><th>온도</th><th>가격</th><th>시간</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+async function clearOrders() {
+  if(!curMeetingId)return;
+  const d=await dbGet(`meetings/${curMeetingId}/orders`);
+  const cnt=d?Object.keys(d).length:0;
+  if(!cnt){alert('삭제할 주문이 없습니다.');return;}
+  if(!confirm(`현재 주문 ${cnt}건을 모두 삭제할까요?`))return;
+  await dbDel(`meetings/${curMeetingId}/orders`);
+}
+
+async function copyOrders() {
+  if(!curMeetingId)return;
+  const d=await dbGet(`meetings/${curMeetingId}/orders`);
+  const orders=d?Object.values(d).sort((a,b)=>a.createdAt-b.createdAt):[];
+  if(!orders.length){alert('복사할 주문이 없습니다.');return;}
+  doTextCopy(curMeetingName, orders);
+}
+
+/* 수동 추가 */
+function toggleManual(){
+  showManualForm=!showManualForm;
+  document.getElementById('manual-area').style.display=showManualForm?'block':'none';
+  document.getElementById('manual-btn').textContent=showManualForm?'▲ 닫기':'➕ 주문 직접 추가';
+  if(showManualForm)document.getElementById('m-name').focus();
+}
+async function addManual(){
+  const name=document.getElementById('m-name').value.trim();
+  if(!name){alert('이름을 입력해 주세요.');return;}
+  const item=JSON.parse(document.getElementById('m-drink').value);
+  if(item.iceOnly&&mTemp==='HOT'){alert(`"${item.name}"은(는) ICE만 가능합니다.`);return;}
+  if(!curMeetingId){alert('진행 중인 회의가 없습니다.');return;}
+  await dbPush(`meetings/${curMeetingId}/orders`,{name,drink:item.name,price:item.price,temp:mTemp,time:new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'}),createdAt:Date.now()});
+  document.getElementById('m-name').value='';
+  document.getElementById('m-drink').selectedIndex=0;
+  mTemp='ICE';updMTemp();
+}
+
+/* 지난 회의 */
+async function renderPast(){
+  const all=await dbGet('meetings');
+  if(!all){document.getElementById('past-card').style.display='none';return;}
+  const past=Object.entries(all).filter(([id,m])=>id!==curMeetingId&&m.closedAt).map(([id,m])=>({...m,id})).sort((a,b)=>b.createdAt-a.createdAt);
+  const card=document.getElementById('past-card');
+  const list=document.getElementById('past-list');
+  if(!past.length){card.style.display='none';return;}
+  card.style.display='block';
+  list.innerHTML=past.map(m=>{
+    const orders=m.orders?Object.values(m.orders).sort((a,b)=>a.createdAt-b.createdAt):[];
+    return `<div class="pc">
+      <div class="ph" onclick="toggleP('${m.id}')">
+        <div><div class="mn">${esc(m.name)}</div><div class="mm">${fmt(m.createdAt)} ~ ${m.closedAt?fmt(m.closedAt):''}</div></div>
+        <div class="mr"><span class="cpill">${orders.length}건</span><span class="cv" id="cv-${m.id}">▼</span></div>
+      </div>
+      <div class="pb" id="pb-${m.id}">
+        <div class="brow" style="margin-bottom:14px">
+          <button class="bs" onclick="copyPast('${m.id}')">📄 복사</button>
+          <button class="bs r" onclick="delPast('${m.id}')">🗑️ 삭제</button>
+        </div>
+        ${buildPastTable(orders)}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function buildPastTable(orders){
+  if(!orders.length)return'<div class="no-orders">주문 내역이 없습니다.</div>';
+  const rows=orders.map((o,i)=>`<tr><td>${i+1}</td><td><strong>${esc(o.name)}</strong></td><td>${esc(o.drink)}</td><td><span class="badge ${o.temp==='ICE'?'bi':'bh'}">${o.temp==='ICE'?'🧊':'🔥'} ${o.temp}</span></td><td>${priceStr(o.price)}</td><td>${o.time}</td></tr>`).join('');
+  return`<div class="tw"><table><thead><tr><th>#</th><th>이름</th><th>음료</th><th>온도</th><th>가격</th><th>시간</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+function toggleP(id){document.getElementById('pb-'+id).classList.toggle('open');document.getElementById('cv-'+id).classList.toggle('open');}
+
+async function copyPast(mid){
+  const m=await dbGet(`meetings/${mid}`); if(!m)return;
+  const orders=m.orders?Object.values(m.orders).sort((a,b)=>a.createdAt-b.createdAt):[];
+  doTextCopy(m.name, orders);
+}
+
+async function delPast(mid){
+  const m=await dbGet(`meetings/${mid}`);
+  if(!m||!confirm(`"${m.name}" 내역을 삭제할까요?`))return;
+  await dbDel(`meetings/${mid}`);
+  renderPast();
+}
+
+function doTextCopy(meetingName, orders){
+  const stats={};orders.forEach(o=>{const k=`${o.drink} (${o.temp})`;stats[k]=(stats[k]||0)+1;});
+  const lines=[`=== 교육과정 위원회 음료 주문 현황 ===`,`회의: ${meetingName}`,`총 ${orders.length}명`,'','[ 음료별 요약 ]',
+    ...Object.entries(stats).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`  ${k}: ${v}잔`),'','[ 주문 목록 ]',
+    ...orders.map((o,i)=>`  ${i+1}. ${o.name} | ${o.drink} (${o.temp}) | ${priceStr(o.price)} | ${o.time}`)];
+  const ta=document.createElement('textarea');ta.value=lines.join('\n');ta.style.cssText='position:fixed;top:0;left:0;opacity:0;pointer-events:none';
+  document.body.appendChild(ta);ta.focus();ta.select();document.execCommand('copy');document.body.removeChild(ta);
+  alert('클립보드에 복사되었습니다!');
+}
+
+init();
+</script>
+</body>
+</html>
