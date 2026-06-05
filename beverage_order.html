@@ -92,6 +92,10 @@
     .badge{display:inline-flex;align-items:center;gap:3px;padding:3px 9px;border-radius:20px;font-size:.72rem;font-weight:700}
     .bi{background:#DBEAFE;color:#2563EB} .bh{background:#FEE2E2;color:#DC2626}
     .no-orders{text-align:center;padding:32px 20px;color:var(--muted);font-size:.9rem}
+    .total-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+    .price-total{font-size:.95rem;font-weight:800;color:var(--secondary)}
+    .del-btn{background:none;border:none;color:#DC2626;cursor:pointer;font-size:.76rem;padding:3px 8px;border-radius:4px;font-family:inherit;white-space:nowrap}
+    .del-btn:hover{background:#FEE2E2}
     /* 시작 폼 */
     .start-form{background:var(--bg);border-radius:10px;padding:16px;margin-top:12px;border:1px solid var(--border)}
     .start-form label{display:block;font-size:.78rem;font-weight:700;color:var(--muted);margin-bottom:7px;text-transform:uppercase;letter-spacing:.08em}
@@ -351,7 +355,7 @@ function showWaiting() {
 function attachOrders(id) {
   if (ordersES) ordersES.close();
   ordersES = dbListen(`meetings/${id}/orders`, data => {
-    const orders = data ? Object.values(data).sort((a,b)=>a.createdAt-b.createdAt) : [];
+    const orders = data ? Object.entries(data).map(([k,v])=>({...v,_key:k})).sort((a,b)=>a.createdAt-b.createdAt) : [];
     renderOrders(orders);
     document.getElementById('cur-card').classList.remove('flash');
     void document.getElementById('cur-card').offsetWidth;
@@ -520,11 +524,23 @@ function renderOrders(orders) {
   const stats={};
   orders.forEach(o=>{const k=`${o.drink}||${o.temp}`;if(!stats[k])stats[k]={drink:o.drink,temp:o.temp,count:0};stats[k].count++;});
   const sv=Object.values(stats).sort((a,b)=>b.count-a.count);
-  const rows=orders.map((o,i)=>`<tr><td>${i+1}</td><td><strong>${esc(o.name)}</strong></td><td>${esc(o.drink)}</td><td><span class="badge ${o.temp==='ICE'?'bi':'bh'}">${o.temp==='ICE'?'🧊':'🔥'} ${o.temp}</span></td><td>${priceStr(o.price)}</td><td>${o.time}</td></tr>`).join('');
+  const total=orders.reduce((s,o)=>s+(o.price||0),0);
+  const rows=orders.map((o,i)=>`<tr><td>${i+1}</td><td><strong>${esc(o.name)}</strong></td><td>${esc(o.drink)}</td><td><span class="badge ${o.temp==='ICE'?'bi':'bh'}">${o.temp==='ICE'?'🧊':'🔥'} ${o.temp}</span></td><td>${priceStr(o.price)}</td><td>${o.time}</td><td><button class="del-btn" onclick="deleteOrder('${o._key}')">삭제</button></td></tr>`).join('');
   el.innerHTML=`
-    <div class="total-badge">총 ${orders.length}명</div>
+    <div class="total-row"><span class="total-badge">총 ${orders.length}명</span><span class="price-total">합계 ${total.toLocaleString()}원</span></div>
     <div class="sgrid">${sv.map(s=>`<div class="sc"><div class="sn">${esc(s.drink)}</div><div class="sv">${s.count}잔</div><div class="sd">${s.temp==='ICE'?'🧊 ICE':'🔥 HOT'}</div></div>`).join('')}</div>
-    <div class="tw"><table><thead><tr><th>#</th><th>이름</th><th>음료</th><th>온도</th><th>가격</th><th>시간</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    <div class="tw"><table><thead><tr><th>#</th><th>이름</th><th>음료</th><th>온도</th><th>가격</th><th>시간</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+async function deleteOrder(key) {
+  if(!curMeetingId||!confirm('이 주문을 삭제할까요?'))return;
+  await dbDel(`meetings/${curMeetingId}/orders/${key}`);
+}
+
+async function deletePastOrder(mid, key) {
+  if(!confirm('이 주문을 삭제할까요?'))return;
+  await dbDel(`meetings/${mid}/orders/${key}`);
+  renderPast();
 }
 
 async function clearOrders() {
@@ -567,13 +583,13 @@ async function addManual(){
 async function renderPast(){
   const all=await dbGet('meetings');
   if(!all){document.getElementById('past-card').style.display='none';return;}
-  const past=Object.entries(all).filter(([id,m])=>id!==curMeetingId&&m.closedAt).map(([id,m])=>({...m,id})).sort((a,b)=>b.createdAt-a.createdAt);
+  const past=Object.entries(all).filter(([id,m])=>id!==curMeetingId&&m.closedAt).map(([id,m])=>({...m,id,orders:m.orders?Object.entries(m.orders).map(([k,v])=>({...v,_key:k})):null})).sort((a,b)=>b.createdAt-a.createdAt);
   const card=document.getElementById('past-card');
   const list=document.getElementById('past-list');
   if(!past.length){card.style.display='none';return;}
   card.style.display='block';
   list.innerHTML=past.map(m=>{
-    const orders=m.orders?Object.values(m.orders).sort((a,b)=>a.createdAt-b.createdAt):[];
+    const orders=m.orders?m.orders.sort((a,b)=>a.createdAt-b.createdAt):[];
     return `<div class="pc">
       <div class="ph" onclick="toggleP('${m.id}')">
         <div><div class="mn">${esc(m.name)}</div><div class="mm">${fmt(m.createdAt)} ~ ${m.closedAt?fmt(m.closedAt):''}</div></div>
@@ -584,16 +600,17 @@ async function renderPast(){
           <button class="bs" onclick="copyPast('${m.id}')">📄 복사</button>
           <button class="bs r" onclick="delPast('${m.id}')">🗑️ 삭제</button>
         </div>
-        ${buildPastTable(orders)}
+        ${buildPastTable(orders, m.id)}
       </div>
     </div>`;
   }).join('');
 }
 
-function buildPastTable(orders){
+function buildPastTable(orders, mid){
   if(!orders.length)return'<div class="no-orders">주문 내역이 없습니다.</div>';
-  const rows=orders.map((o,i)=>`<tr><td>${i+1}</td><td><strong>${esc(o.name)}</strong></td><td>${esc(o.drink)}</td><td><span class="badge ${o.temp==='ICE'?'bi':'bh'}">${o.temp==='ICE'?'🧊':'🔥'} ${o.temp}</span></td><td>${priceStr(o.price)}</td><td>${o.time}</td></tr>`).join('');
-  return`<div class="tw"><table><thead><tr><th>#</th><th>이름</th><th>음료</th><th>온도</th><th>가격</th><th>시간</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  const total=orders.reduce((s,o)=>s+(o.price||0),0);
+  const rows=orders.map((o,i)=>`<tr><td>${i+1}</td><td><strong>${esc(o.name)}</strong></td><td>${esc(o.drink)}</td><td><span class="badge ${o.temp==='ICE'?'bi':'bh'}">${o.temp==='ICE'?'🧊':'🔥'} ${o.temp}</span></td><td>${priceStr(o.price)}</td><td>${o.time}</td><td>${mid?`<button class="del-btn" onclick="deletePastOrder('${mid}','${o._key}')">삭제</button>`:''}</td></tr>`).join('');
+  return`<div class="total-row" style="margin-bottom:10px"><span class="total-badge">총 ${orders.length}건</span><span class="price-total">합계 ${total.toLocaleString()}원</span></div><div class="tw"><table><thead><tr><th>#</th><th>이름</th><th>음료</th><th>온도</th><th>가격</th><th>시간</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
 function toggleP(id){document.getElementById('pb-'+id).classList.toggle('open');document.getElementById('cv-'+id).classList.toggle('open');}
