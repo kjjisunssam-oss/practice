@@ -239,7 +239,7 @@ const DB = 'https://beverage-order-heavy-default-rtdb.firebaseio.com';
 /* ── DB 헬퍼 (REST API + SSE) ── */
 const url  = path => `${DB}/${path}.json`;
 const dbGet  = async path => (await fetch(url(path))).json();
-const dbSet  = (path, val) => fetch(url(path), {method:'PUT',  headers:{'Content-Type':'application/json'}, body:JSON.stringify(val)});
+const dbSet  = async (path, val) => { const r=await fetch(url(path), {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(val)}); if(!r.ok) throw new Error(`Firebase 오류 ${r.status}: ${await r.text()}`); return r.json(); };
 const dbPush = async (path, val) => { const r = await fetch(url(path), {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(val)}); return (await r.json()).name; };
 const dbDel  = path => fetch(url(path), {method:'DELETE'});
 
@@ -301,7 +301,7 @@ const MENU = {
 };
 
 /* ── 상태 ── */
-let curMeetingId=null, curMeetingName=null;
+let curMeetingId=undefined, curMeetingName=null;
 let selDrink=null, selTemp='ICE', mTemp='ICE';
 let admOpen=false, showStart=false, showManualForm=false;
 let ordersES=null;
@@ -498,17 +498,31 @@ function renderStartForm(){
 async function confirmStart() {
   const inp=document.getElementById('new-name');
   const name=(inp?inp.value.trim():'')||todayName();
-  if(curMeetingId) await dbSet(`meetings/${curMeetingId}/closedAt`, Date.now());
-  const newRef=`meetings/${Date.now()}`;
-  await dbSet(newRef, {name, createdAt:Date.now(), closedAt:null});
-  const id = newRef.split('/')[1];
-  await dbSet('activeMeetingId', id);
-  showStart=false;
-  selDrink=null; selTemp='ICE';
-  document.getElementById('name-input').value='';
-  document.querySelectorAll('.mitem').forEach(el=>el.classList.remove('sel'));
-  updTemp();
-  document.getElementById('success-screen').style.display='none';
+  const btn=inp?inp.closest('.start-form')?.querySelector('.fok'):null;
+  if(btn){btn.disabled=true;btn.textContent='생성 중...';}
+  try {
+    if(curMeetingId) await dbSet(`meetings/${curMeetingId}/closedAt`, Date.now());
+    const newId=String(Date.now());
+    await dbSet(`meetings/${newId}`, {name, createdAt:Date.now(), closedAt:null});
+    await dbSet('activeMeetingId', newId);
+
+    // SSE 응답 기다리지 않고 로컬 상태를 즉시 업데이트
+    curMeetingId=newId;
+    curMeetingName=name;
+    showStart=false;
+
+    showOrderForm(name);
+    if(admOpen){ renderStatus(); attachOrders(newId); renderPast(); }
+
+    selDrink=null; selTemp='ICE';
+    document.getElementById('name-input').value='';
+    document.querySelectorAll('.mitem').forEach(el=>el.classList.remove('sel'));
+    updTemp();
+    document.getElementById('success-screen').style.display='none';
+  } catch(e) {
+    alert('회의 생성에 실패했습니다.\n\n' + e.message);
+    if(btn){btn.disabled=false;btn.textContent='회의 시작';}
+  }
 }
 
 async function endMeeting() {
